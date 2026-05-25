@@ -1,63 +1,84 @@
 "use client"
-import {useState, useEffect} from "react"
-import { getCharacterByPage } from "../lib/api/characters"
-import { CharacterResponse } from "../types"
-import { useRouter } from "next/navigation" //click en objetos -> pag. del personaje
+import { useEffect, useState } from "react"
+import { getCharacters } from "../lib/api/characters"
+import { useRouter } from "next/navigation"
+import { CharacterResponse } from "../types/character"
+import Pagination from "../components/Pagination"
+import CharacterCard from "../components/CharacterCard"
 
-const characterPage = () => {
-    const [cha, setcha] = useState<CharacterResponse|null>(null);
-    const [loading, setloading] = useState<boolean>(true);
-    const [error, seterror] = useState<string>("");
+const fetchCha=()=>{
+    const [cha,setcha]=useState<CharacterResponse|null>(null);
 
-    const router=useRouter();
-    const [page, setpage]=useState<number>(1);
+    const [page,setpage]=useState<number>(1);
+    const [loading,setloading]=useState<boolean>(true);
 
-    const fetchCha= async()=> { //siempre que haya async hay await
-        try{
+    const [error,seterror]=useState<string>("");
+    const [search,setsearch]=useState<string>("");
+    const [currentsearch,setCurrentSearch]=useState<string>("");
+
+    const router= useRouter();
+
+    const fcha= async()=>{
+        try {
             setloading(true);
             seterror("");
 
-            const data=await getCharacterByPage(page);
+            const data= await getCharacters({ page, name: currentsearch })
+
             setcha(data);
-        } catch (e){
+        } catch (e) {
             setcha(null);
-            seterror("No se han encontrado personajes");
+            seterror("Characters not found");
         }finally{
             setloading(false);
         }
     }
-    
+
     useEffect(()=>{
-        fetchCha();
-    },[page]) //se pueden añadir más parametros si hacen cambiar la página ej. buscador
+        fcha();
+    },[page,currentsearch]);
+
+    const handleSearch = ()=>{
+        setpage(1);
+        setCurrentSearch(search.trim());
+    }
 
     if(loading){
-        return <h1>Loading...</h1> //importante despues de useEffect
+        return <h1>Loading...</h1>
     }
 
     return(
         <>
-        <h1>Personajes de Rick&Morty</h1>
+         <input
+            type="text"
+            placeholder="Search character..."
+            value={search}
+            onChange={(e)=>setsearch(e.target.value)}
+            onKeyDown={(e)=>{
+                if(e.key === "Enter"){
+                    handleSearch();
+                }
+            }}
+         />
+         <button onClick={handleSearch}>Search</button>
+
+         <div>
             {error && <h1>{error}</h1>}
-        
+
             {cha?.results.map((cha)=>(
-               <div key = {cha.id} onClick={()=>router.push(`/character/${cha.id}`)}>
-                <p>{cha.name}</p>
-               </div>
+
+                <CharacterCard cha={cha} onClick={()=> router.push(`/character/${cha.id}`)} key={cha.id}/>
             ))}
+         </div>
 
-            <div>
-                <button disabled={!cha?.info.prev} onClick={()=> setpage(page-1)}> Anterior</button>
+          {cha &&
+          
+             <Pagination page={page} setPage={setpage} prev={cha.info.prev} next={cha.info.next} pages={cha.info.pages}/>
 
-                <h3>Página {page}</h3>
-
-                <button disabled={!cha?.info.next} onClick={()=> setpage(page+1)}> Siguiente</button>
-            </div>
-        
-        
-        
+          }
+          
         </>
+
     );
 }
-
-export default characterPage;
+export default fetchCha;

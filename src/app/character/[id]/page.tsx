@@ -1,58 +1,58 @@
 "use client"
-import {useState, useEffect} from "react"
-import { getCharacter } from "@/app/lib/api/characters"
-import { Character } from "@/app/types"
-import { useRouter, useParams } from "next/navigation" //click en objetos -> pag. del personaje
+import { useEffect,useState } from "react";
+import { Character } from "@/app/types/character";
+import { getCharacterById } from "../../lib/api/characters";
+import { useParams, useRouter } from "next/navigation";
+import CharacterCard from "../../components/CharacterCard";
 
-const characterPage = () => {
-    const [cha, setcha] = useState<Character|null>(null);
-    const [loading, setloading] = useState<boolean>(true);
-    const [error, seterror] = useState<string>("");
+const CharacterIdPage = () =>{
+
+    const [cha,setCha] = useState<Character|null>(null);
     const {id}= useParams<{id:string}>();
 
-    const router=useRouter();
-    const [page, setpage]=useState<number>(1);
+    const router= useRouter();
+    const [page,setPage]=useState<number>(1);
 
-    const fetchCha= async()=> { //siempre que haya async hay await
-        try{
+    const [loading,setloading]= useState<boolean>(true);
+    const [miError, setError] = useState<string>("");
+
+    const fetchcha = async () =>{
+        try {
             setloading(true);
-            seterror("");
-
-            const data=await getCharacter(id);
-            setcha(data);
-        } catch (e){
-            setcha(null);
-            seterror("No se han encontrado personajes");
+            const d = await getCharacterById(id);
+            setCha(d);
+        } catch (e) {
+            setError("Error while loading the data");
         }finally{
             setloading(false);
         }
     }
-    
+
     useEffect(()=>{
-        fetchCha();
-    },[id]) //se pueden añadir más parametros si hacen cambiar la página ej. buscador
+        if(id){
+            fetchcha();
+        }
+    },[id])
 
     if(loading){
-        return <h1>Loading...</h1> //importante despues de useEffect
+        return <p>Loading character...</p>
     }
 
-    //Pintamos Características
+    if (miError) {
+     return <p>{miError}</p>;
+    }
+
+    if(!cha){
+        return <p>Character not found</p>
+    }
+
     return(
-        <>
-        <button onClick={()=>router.push("/characters")}> Volver </button>       
-        
-            {error && <h1>{error}</h1>}
-
+        <div>
+            <button onClick={()=>router.back()}>Go back</button>
             
-            <h1>{cha?.id}</h1>
-            <h1>{cha?.name}</h1>
-            <h2>{cha?.status}</h2>
-            <h2>{cha?.species}</h2>
-            <h2>{cha?.type}</h2>
-            <h2>{cha?.gender}</h2>
-
-        </>
+            <CharacterCard cha={cha} showDetails/>
+        </div>
     );
 }
 
-export default characterPage;
+export default CharacterIdPage;

@@ -1,13 +1,5 @@
-import Link from "next/link"
+import CharactersPage from "./characters/page";
 
 export default function Home() {
-  return (
-    <>
-      <h1>Rick&Morty Web</h1>
-
-      <Link href="/characters">
-        Ver personajes
-      </Link>
-    </>
-  );
-}
+  return <CharactersPage />;
+};
